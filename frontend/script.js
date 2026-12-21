@@ -1,42 +1,57 @@
 async function checkURL() {
 
-    const url = document.getElementById("urlInput").value;
+    const input = document.getElementById("urlInput");
+    const resultElement = document.getElementById("result");
+    const url = input.value.trim();
+
+    if (!url) {
+        resultElement.innerHTML = "<p>Please enter a URL to scan.</p>";
+        input.focus();
+        return;
+    }
+
+    if (!window.PHISHGUARD_API_BASE) {
+        resultElement.innerHTML = "<p>Backend is not configured yet. Set the Render URL in frontend/config.js.</p>";
+        return;
+    }
 
     // Loading Animation
-    document.getElementById("result").innerHTML = `
+    resultElement.innerHTML = `
     
         <div class="loader"></div>
         <p>🔍 Scanning URL...</p>
     
     `;
 
-    // Fake Delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    try {
+        const response = await fetch(`${window.PHISHGUARD_API_BASE}/check`, {
 
-    const response = await fetch("http://127.0.0.1:8000/check", {
+            method: "POST",
 
-        method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
 
-        headers: {
-            "Content-Type": "application/json"
-        },
+            body: JSON.stringify({
+                url: url
+            })
+        });
 
-        body: JSON.stringify({
-            url: url
-        })
-    });
+        if (!response.ok) {
+            throw new Error(`Server returned ${response.status}`);
+        }
 
-    const data = await response.json();
+        const data = await response.json();
 
-    let color = data.status === "Phishing"
-        ? "#ff4d4d"
-        : "#7CFC00";
+        const color = data.status === "Phishing"
+            ? "#ff4d4d"
+            : "#7CFC00";
 
-    let icon = data.status === "Phishing"
-        ? "🚨"
-        : "✅";
+        const icon = data.status === "Phishing"
+            ? "🚨"
+            : "✅";
 
-    document.getElementById("result").innerHTML = `
+        resultElement.innerHTML = `
     
         <h2 style="color:${color};">
             ${icon} Status: ${data.status}
@@ -54,5 +69,9 @@ async function checkURL() {
 
         </div>
 
-    `;
+        `;
+    } catch (error) {
+        console.error("PhishGuard scan failed:", error);
+        resultElement.innerHTML = "<p>Could not reach the PhishGuard backend. Please try again after the backend is deployed.</p>";
+    }
 }

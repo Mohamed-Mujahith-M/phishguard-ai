@@ -1,6 +1,7 @@
 import joblib
+from pathlib import Path
 
-model = joblib.load("model.pkl")
+model = joblib.load(Path(__file__).with_name("model.pkl"))
 
 def check_url(url):
 
